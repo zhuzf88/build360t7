@@ -18,6 +18,10 @@ on:
         options:
           - qihoo_360t7
           - qihoo_360t7-ubi
+          - cmcc_rax3000m
+          - cmcc_rax3000me
+          - xiaomi_mi-router-ax3000t
+          - cmcc_a10
         default: qihoo_360t7
       source_ref:
         description: "源码 ref：分支 / tag / commit"

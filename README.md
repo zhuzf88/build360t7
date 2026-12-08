@@ -31,9 +31,20 @@
 
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
-| `device` | `qihoo_360t7` | `qihoo_360t7` = 原厂 UBI 布局（网页直接升级）；`qihoo_360t7-ubi` = 刷过 OpenWrt U-Boot 后用 |
+| `device` | `qihoo_360t7` | 目标机型，见下表 |
 | `source_ref` | `25.12` | 分支 / tag / commit SHA，可用于固定到某个提交 |
 | `extra_config` | 空 | 临时追加的 `.config` 行，用分号 `;` 分隔，例如 `CONFIG_PACKAGE_htop=y` |
+
+支持的机型（同一份 MT7981 闭源驱动配置，切换只是换 `device`）：
+
+| `device` | 机型 | 说明 |
+| --- | --- | --- |
+| `qihoo_360t7` | 360T7 | 原厂 UBI 布局，产出 `sysupgrade.itb` |
+| `qihoo_360t7-ubi` | 360T7 (UBI) | 已刷 OpenWrt U-Boot 才用 |
+| `cmcc_rax3000m` | CMCC RAX3000M | NAND / eMMC 共用一套镜像（DTS overlay 自动区分） |
+| `cmcc_rax3000me` | CMCC RAX3000Me | RAX3000M 的无 USB 衍生版 |
+| `xiaomi_mi-router-ax3000t` | 小米 AX3000T | 另有 `-ubootmod` / `-mtkuboot` 变体 |
+| `cmcc_a10` | CMCC A10 | 另有 `-stock` / `-ubootmod` 变体 |
 
 工作流里也留了注释掉的每周定时构建（`schedule`），需要跟随上游就取消注释。
 
@@ -54,6 +65,10 @@ artifact 名形如 `immortalwrt-25.12-qihoo_360t7-<时间>`，内容：
 > `qihoo_360t7` 对应原厂 bootloader 的 UBI 布局，产出 `sysupgrade.itb`；
 > 只有当你已经换成 OpenWrt U-Boot 时，才应选 `qihoo_360t7-ubi`。
 > 选错会起不来（需要 UART / 编程器救机）。
+>
+> `cmcc_rax3000m` 一个镜像同时含 NAND / eMMC 两套 DTS（`.dtso` overlay），
+> 运行时按设备自动选择，NAND 版直接用它。刷机前在设备上确认
+> `cat /tmp/sysinfo/board_name` 是 `cmcc,rax3000m`。
 
 ## 固件里有什么
 
