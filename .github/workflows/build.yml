@@ -17,11 +17,7 @@ on:
         type: choice
         options:
           - qihoo_360t7
-          - qihoo_360t7-ubi
           - cmcc_rax3000m
-          - cmcc_rax3000me
-          - xiaomi_mi-router-ax3000t
-          - cmcc_a10
         default: qihoo_360t7
       variant:
         description: "固件类型：full=路由（含 passwall）/ ap=纯 AP（精简）"
