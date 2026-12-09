@@ -32,6 +32,7 @@
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
 | `device` | `qihoo_360t7` | 目标机型，见下表 |
+| `variant` | `full` | `full` = 路由（含 passwall）、`ap` = 纯 AP 精简版 |
 | `source_ref` | `25.12` | 分支 / tag / commit SHA，可用于固定到某个提交 |
 | `extra_config` | 空 | 临时追加的 `.config` 行，用分号 `;` 分隔，例如 `CONFIG_PACKAGE_htop=y` |
 
@@ -50,7 +51,7 @@
 
 ## 产物
 
-artifact 名形如 `immortalwrt-25.12-qihoo_360t7-<时间>`，内容：
+artifact 名形如 `immortalwrt-25.12-<机型>-<variant>-<时间>`，内容：
 
 | 文件 | 用途 |
 | --- | --- |
@@ -76,15 +77,20 @@ MTK 侧（上游种子配置自带）：
 
 - 闭源 wifi `mt_wifi` 7.6.7.3 + `warp` v2 + `conninfra` + `l1parser`
 - HNAT / WHNAT 硬件转发，`kmod-mediatek_hnat`、`kmod-warp`
-- `luci-app-mtwifi-cfg`（MTK 无线设置页）、`luci-app-turboacc-mtk`、`luci-app-eqos-mtk`
-- `luci-theme-argon` 主题、`default-settings-chn` → 界面默认中文（所有 `luci-i18n-*-zh-cn` 自动选中）
+- `luci-app-mtwifi-cfg`（MTK 无线设置页）、`luci-app-turboacc-mtk`、`luci-app-eqos-mtk`、`luci-app-upnp`
+- `luci-theme-bootstrap`（argon 已去掉）、`default-settings-chn` → 界面默认中文（所有 `luci-i18n-*-zh-cn` 自动选中）
 
-本仓库追加（见 `extra.config`）：
+两个变体（`variant` 参数）：
 
-- `luci-app-ttyd` 网页终端、`luci-app-wol` 网络唤醒
-- `luci-app-nlbwmon` 流量统计、`luci-app-commands` 命令面板
-- `luci-app-passwall` + `xray-core` + `v2ray-geoip/geosite`（Passwall 默认走 Xray 内核；sing-box / smartdns / geoview 等按需在 `extra.config` 里放开）
-- `curl`
+| 变体 | 追加内容 | 适用 |
+| --- | --- | --- |
+| `full` | `luci-app-passwall` + `xray-core` + `v2ray-geoip/geosite`、`curl`（见 `extra.config`） | 主路由（拨号 + 代理 + UPnP/限速） |
+| `ap` | 无追加（仅 `CCACHE`），并去掉 passwall / upnp / miniupnpd / eqos-mtk / turboacc-mtk（见 `ap.config`） | 纯 AP / 无线接入点 |
+
+`ap` 变体保留 `mtwifi-cfg` + `firewall` + `package-manager` + 基础模块，**不内置任何开机
+脚本**，AP 的网桥/关 DHCP 等设置刷完后在 LuCI 里自己配。
+
+两个变体都不带：`ttyd`、`wol`、`nlbwmon`、`commands`、`argon` 主题。
 
 ## 自定义
 

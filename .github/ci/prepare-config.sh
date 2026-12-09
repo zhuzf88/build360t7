@@ -11,9 +11,19 @@
 # ============================================================================
 set -euo pipefail
 
-TOPDIR=${1:?用法: prepare-config.sh <openwrt 目录> [设备 profile]}
+TOPDIR=${1:?用法: prepare-config.sh <openwrt 目录> [设备 profile] [variant]}
 DEVICE=${2:-qihoo_360t7}
+VARIANT=${3:-full}
 CI_DIR=$(cd "$(dirname "$0")" && pwd)
+
+case "$VARIANT" in
+full) VARIANT_CFG=extra.config ;;
+ap) VARIANT_CFG=ap.config ;;
+*)
+	echo "错误: 未知 variant '${VARIANT}'（可选: full / ap）" >&2
+	exit 1
+	;;
+esac
 
 cd "$TOPDIR"
 
@@ -45,9 +55,9 @@ sed -i -E '/^#? ?CONFIG_TARGET_DEVICE_/d' .config
 	echo "CONFIG_CCACHE_DIR=\"${CCACHE_DIR:-$PWD/.ccache}\""
 } >>.config
 
-# 仓库内的自定义片段
-if [ -f "$CI_DIR/extra.config" ]; then
-	cat "$CI_DIR/extra.config" >>.config
+# 仓库内的变体片段（full -> extra.config，ap -> ap.config）
+if [ -f "$CI_DIR/$VARIANT_CFG" ]; then
+	cat "$CI_DIR/$VARIANT_CFG" >>.config
 fi
 
 # workflow 传入的临时片段（分号分隔多行）
@@ -75,4 +85,4 @@ if [ -d "$CI_DIR/files" ] && [ -n "$(ls -A "$CI_DIR/files")" ]; then
 	echo "已合并自定义 files/"
 fi
 
-echo "配置就绪: ${DEVICE}  选中机型: $(grep -c '^CONFIG_TARGET_DEVICE_[A-Za-z0-9_]*=y' .config) 个"
+echo "配置就绪: ${DEVICE} / ${VARIANT}  选中机型: $(grep -c '^CONFIG_TARGET_DEVICE_[A-Za-z0-9_]*=y' .config) 个"

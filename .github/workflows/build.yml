@@ -23,6 +23,13 @@ on:
           - xiaomi_mi-router-ax3000t
           - cmcc_a10
         default: qihoo_360t7
+      variant:
+        description: "固件类型：full=路由（含 passwall）/ ap=纯 AP（精简）"
+        type: choice
+        options:
+          - full
+          - ap
+        default: full
       source_ref:
         description: "源码 ref：分支 / tag / commit"
         type: string
@@ -45,13 +52,14 @@ env:
   UPSTREAM: chasey-dev/immortalwrt-mt798x-rebase
   SRC_REF: ${{ inputs.source_ref || '25.12' }}
   DEVICE: ${{ inputs.device || 'qihoo_360t7' }}
+  VARIANT: ${{ inputs.variant || 'full' }}
   CCACHE_DIR: ${{ github.workspace }}/ccache
   CCACHE_MAXSIZE: 4G
   CCACHE_COMPRESS: "true"
 
 jobs:
   build:
-    name: build ${{ inputs.device || 'qihoo_360t7' }}
+    name: build ${{ inputs.device || 'qihoo_360t7' }} (${{ inputs.variant || 'full' }})
     runs-on: ubuntu-24.04
     timeout-minutes: 350
 
@@ -124,9 +132,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ccache
-          key: ccache-${{ env.DEVICE }}-${{ github.run_id }}
+          key: ccache-${{ env.DEVICE }}-${{ env.VARIANT }}-${{ github.run_id }}
           restore-keys: |
-            ccache-${{ env.DEVICE }}-
+            ccache-${{ env.DEVICE }}-${{ env.VARIANT }}-
             ccache-
 
       # ---------------------------------------------------------------- 配置
@@ -136,14 +144,14 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: 生成 .config（单机型 + 闭源驱动）
+      - name: 生成 .config（单机型 + variant）
         working-directory: openwrt
         env:
           EXTRA_CONFIG: ${{ inputs.extra_config }}
         run: |
-          bash "$GITHUB_WORKSPACE/.github/ci/prepare-config.sh" "$PWD" "${DEVICE}"
+          bash "$GITHUB_WORKSPACE/.github/ci/prepare-config.sh" "$PWD" "${DEVICE}" "${VARIANT}"
           echo "--- 关键配置项 ---"
-          grep -E '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_DEVICE_mediatek_filogic_DEVICE_[a-z0-9_-]+|PACKAGE_kmod-mt_wifi|PACKAGE_kmod-mediatek_hnat|PACKAGE_luci|PACKAGE_luci-app-mtwifi-cfg|CCACHE)=y$' .config
+          grep -E '^CONFIG_(TARGET_MULTI_PROFILE|TARGET_DEVICE_mediatek_filogic_DEVICE_[a-z0-9_-]+|PACKAGE_kmod-mt_wifi|PACKAGE_kmod-mediatek_hnat|PACKAGE_luci|PACKAGE_luci-theme-[a-z-]+|PACKAGE_luci-app-mtwifi-cfg|CCACHE)=y$' .config
           mkdir -p "$GITHUB_WORKSPACE/artifacts"
           cp .config "$GITHUB_WORKSPACE/artifacts/config.final"
 
@@ -192,7 +200,7 @@ jobs:
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: immortalwrt-25.12-${{ env.DEVICE }}-${{ steps.stamp.outputs.date }}
+          name: immortalwrt-25.12-${{ env.DEVICE }}-${{ env.VARIANT }}-${{ steps.stamp.outputs.date }}
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
@@ -212,7 +220,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ccache
-          key: ccache-${{ env.DEVICE }}-${{ github.run_id }}
+          key: ccache-${{ env.DEVICE }}-${{ env.VARIANT }}-${{ github.run_id }}
 
       - name: 失败时上传编译日志
         if: failure()
@@ -227,13 +235,14 @@ jobs:
         if: always()
         run: |
           {
-            echo "## ImmortalWrt 25.12 · \`${DEVICE}\`"
+            echo "## ImmortalWrt 25.12 · \`${DEVICE}\` · \`${VARIANT}\`"
             echo ""
             echo "| 项 | 值 |"
             echo "| --- | --- |"
             echo "| 源码 | \`${UPSTREAM}@${SRC_REF}\` |"
             echo "| commit | \`${SOURCE_SHA:-未知}\` |"
             echo "| 设备 | \`${DEVICE}\` |"
+            echo "| 变体 | \`${VARIANT}\`（full=路由+passwall / ap=精简 AP） |"
             echo "| 驱动 | 闭源 mt_wifi + HNAT/WHNAT |"
             echo ""
             echo "### 产物"
