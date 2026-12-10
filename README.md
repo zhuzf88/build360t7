@@ -22,9 +22,9 @@
 
 1. 新建一个 GitHub 仓库（**用 fork 固件仓库也可以，但更推荐空仓库**，只放本目录内容）。
 2. 把 `.github/` 整个目录（保持层级）提交上去。
-3. 打开仓库的 **Actions** → 左侧 `Build ImmortalWrt 360T7` → **Run workflow**。
+3. 打开仓库的 **Actions** → 左侧 `Build ImmortalWrt MT7981` → **Run workflow**。
 
-默认参数就是 360T7 原厂布局 + 闭源驱动，直接点运行即可。首次约 **2–3 小时**
+默认参数就是 360T7 原厂布局 + 闭源驱动，直接点运行即可；换机型用 `device`、换精简版用 `variant`。首次约 **2–3 小时**
 （冷缓存），之后有 `dl` + `ccache` 缓存会快不少。
 
 ## Workflow 参数
